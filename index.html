@@ -1,0 +1,1599 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Agencia RC77 — Panel de Control</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;600;900&family=DM+Sans:ital,wght@0,300;0,400;0,500;1,300&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0a0a0f;
+    --surface: #111118;
+    --surface2: #16161f;
+    --border: #1e1e2e;
+    --gold: #c9a84c;
+    --gold2: #e8c96a;
+    --gold-dim: rgba(201,168,76,0.12);
+    --gold-glow: rgba(201,168,76,0.25);
+    --text: #e8e4d8;
+    --text-dim: #6b6860;
+    --text-mid: #a09a8c;
+    --red: #e05252;
+    --green: #52c49a;
+    --blue: #5299e0;
+    --purple: #9b72cf;
+    --r: 8px;
+  }
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'DM Sans', sans-serif;
+    font-weight: 300;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* NOISE TEXTURE */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.04'/%3E%3C/svg%3E");
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  /* HEADER */
+  header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 20px 40px;
+    border-bottom: 1px solid var(--border);
+    position: sticky;
+    top: 0;
+    background: rgba(10,10,15,0.92);
+    backdrop-filter: blur(12px);
+    z-index: 100;
+  }
+  .logo {
+    font-family: 'Cinzel', serif;
+    font-weight: 900;
+    font-size: 1.3rem;
+    letter-spacing: 0.15em;
+    color: var(--gold);
+    text-shadow: 0 0 30px var(--gold-glow);
+  }
+  .logo span { color: var(--text-dim); font-weight: 400; }
+  .header-status {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 0.78rem;
+    color: var(--text-mid);
+    letter-spacing: 0.05em;
+  }
+  .status-dot {
+    width: 7px; height: 7px;
+    border-radius: 50%;
+    background: var(--green);
+    box-shadow: 0 0 8px var(--green);
+    animation: pulse 2s ease-in-out infinite;
+  }
+  @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.4} }
+
+  .header-meta {
+    display: flex; gap: 24px; font-size: 0.78rem; color: var(--text-dim);
+  }
+  .header-meta strong { color: var(--gold); font-weight: 500; }
+
+  /* NAV TABS */
+  nav {
+    display: flex;
+    gap: 2px;
+    padding: 0 40px;
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    overflow-x: auto;
+  }
+  nav button {
+    background: none;
+    border: none;
+    padding: 14px 20px;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 0.8rem;
+    font-weight: 400;
+    letter-spacing: 0.08em;
+    color: var(--text-dim);
+    cursor: pointer;
+    border-bottom: 2px solid transparent;
+    transition: all 0.2s;
+    white-space: nowrap;
+    text-transform: uppercase;
+  }
+  nav button:hover { color: var(--text-mid); }
+  nav button.active {
+    color: var(--gold);
+    border-bottom-color: var(--gold);
+  }
+  .agent-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .agent-icon { font-size: 0.9em; }
+
+  /* MAIN */
+  main { padding: 32px 40px; position: relative; z-index: 1; }
+
+  /* PANELS */
+  .panel { display: none; animation: fadeIn 0.3s ease; }
+  .panel.active { display: block; }
+  @keyframes fadeIn { from{opacity:0;transform:translateY(8px)} to{opacity:1;transform:translateY(0)} }
+
+  /* CEO DASHBOARD */
+  .kpi-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 16px;
+    margin-bottom: 32px;
+  }
+  .kpi {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--r);
+    padding: 20px 24px;
+    position: relative;
+    overflow: hidden;
+  }
+  .kpi::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 2px;
+    background: linear-gradient(90deg, transparent, var(--gold), transparent);
+    opacity: 0.5;
+  }
+  .kpi-label { font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.1em; color: var(--text-dim); margin-bottom: 8px; }
+  .kpi-value { font-family: 'Cinzel', serif; font-size: 2rem; font-weight: 600; color: var(--gold); }
+  .kpi-sub { font-size: 0.75rem; color: var(--text-dim); margin-top: 4px; }
+  .kpi-value.green { color: var(--green); }
+  .kpi-value.blue { color: var(--blue); }
+
+  .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; }
+  @media(max-width:768px){ .two-col{ grid-template-columns:1fr; } nav{padding:0 16px;} header,main{padding-left:16px;padding-right:16px;} }
+
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--r);
+    padding: 24px;
+  }
+  .card-title {
+    font-family: 'Cinzel', serif;
+    font-size: 0.85rem;
+    font-weight: 600;
+    letter-spacing: 0.12em;
+    color: var(--gold);
+    text-transform: uppercase;
+    margin-bottom: 18px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .card-title::after {
+    content: '';
+    flex: 1;
+    height: 1px;
+    background: var(--border);
+  }
+
+  /* ACTIVITY LOG */
+  .log-list { display: flex; flex-direction: column; gap: 8px; max-height: 300px; overflow-y: auto; }
+  .log-item {
+    display: flex;
+    gap: 12px;
+    align-items: flex-start;
+    padding: 10px 12px;
+    background: var(--surface2);
+    border-radius: 6px;
+    font-size: 0.82rem;
+  }
+  .log-time { color: var(--text-dim); font-size: 0.72rem; white-space: nowrap; margin-top: 2px; }
+  .log-agent { 
+    font-size: 0.7rem; 
+    padding: 2px 8px; 
+    border-radius: 20px; 
+    font-weight: 500;
+    white-space: nowrap;
+  }
+  .log-agent.cazador { background: rgba(82,153,224,0.15); color: var(--blue); }
+  .log-agent.predicador { background: rgba(155,114,207,0.15); color: var(--purple); }
+  .log-agent.closer { background: rgba(201,168,76,0.15); color: var(--gold); }
+  .log-agent.steward { background: rgba(82,196,154,0.15); color: var(--green); }
+  .log-agent.oracle { background: rgba(224,82,82,0.15); color: var(--red); }
+  .log-msg { flex: 1; color: var(--text-mid); line-height: 1.5; }
+
+  /* PIPELINE */
+  .pipeline { display: flex; gap: 12px; overflow-x: auto; padding-bottom: 8px; }
+  .pipeline-col {
+    min-width: 200px;
+    flex: 1;
+    background: var(--surface2);
+    border-radius: var(--r);
+    padding: 16px;
+  }
+  .pipeline-col-title {
+    font-size: 0.72rem;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    color: var(--text-dim);
+    margin-bottom: 12px;
+    display: flex;
+    justify-content: space-between;
+  }
+  .pipeline-count {
+    background: var(--border);
+    color: var(--text-mid);
+    border-radius: 10px;
+    padding: 1px 7px;
+    font-size: 0.7rem;
+  }
+  .lead-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 10px 12px;
+    margin-bottom: 8px;
+    cursor: grab;
+    transition: border-color 0.2s;
+  }
+  .lead-card:hover { border-color: var(--gold); }
+  .lead-name { font-size: 0.85rem; font-weight: 500; color: var(--text); }
+  .lead-ig { font-size: 0.72rem; color: var(--text-dim); }
+  .lead-country { font-size: 0.7rem; margin-top: 4px; }
+  .flag { margin-right: 4px; }
+
+  /* FORMS */
+  .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 12px; }
+  .form-row.single { grid-template-columns: 1fr; }
+  .form-group { display: flex; flex-direction: column; gap: 6px; }
+  label { font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.08em; color: var(--text-dim); }
+  input, select, textarea {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 10px 14px;
+    color: var(--text);
+    font-family: 'DM Sans', sans-serif;
+    font-size: 0.88rem;
+    outline: none;
+    transition: border-color 0.2s;
+  }
+  input:focus, select:focus, textarea:focus { border-color: var(--gold); }
+  select option { background: var(--surface2); }
+  textarea { resize: vertical; min-height: 80px; }
+
+  /* BUTTONS */
+  .btn {
+    padding: 10px 20px;
+    border-radius: 6px;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 0.82rem;
+    font-weight: 500;
+    letter-spacing: 0.06em;
+    cursor: pointer;
+    border: none;
+    transition: all 0.2s;
+    text-transform: uppercase;
+  }
+  .btn-gold {
+    background: linear-gradient(135deg, var(--gold), var(--gold2));
+    color: #0a0a0f;
+  }
+  .btn-gold:hover { opacity: 0.9; transform: translateY(-1px); box-shadow: 0 4px 20px var(--gold-glow); }
+  .btn-outline {
+    background: transparent;
+    border: 1px solid var(--border);
+    color: var(--text-mid);
+  }
+  .btn-outline:hover { border-color: var(--gold); color: var(--gold); }
+  .btn-danger {
+    background: rgba(224,82,82,0.15);
+    border: 1px solid rgba(224,82,82,0.3);
+    color: var(--red);
+  }
+  .btn-sm { padding: 6px 14px; font-size: 0.75rem; }
+  .btn-row { display: flex; gap: 10px; margin-top: 16px; flex-wrap: wrap; }
+
+  /* SECTION TITLE */
+  .section-title {
+    font-family: 'Cinzel', serif;
+    font-size: 1.4rem;
+    font-weight: 900;
+    color: var(--text);
+    margin-bottom: 6px;
+    letter-spacing: 0.05em;
+  }
+  .section-sub {
+    font-size: 0.85rem;
+    color: var(--text-dim);
+    margin-bottom: 28px;
+    line-height: 1.6;
+  }
+
+  /* AGENT HEADER */
+  .agent-header {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    margin-bottom: 28px;
+    padding: 20px 24px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--r);
+  }
+  .agent-avatar {
+    width: 56px; height: 56px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.5rem;
+    flex-shrink: 0;
+  }
+  .agent-info { flex: 1; }
+  .agent-name { font-family: 'Cinzel', serif; font-size: 1rem; font-weight: 600; color: var(--gold); }
+  .agent-role { font-size: 0.8rem; color: var(--text-dim); margin-top: 2px; }
+  .agent-mission { font-size: 0.82rem; color: var(--text-mid); margin-top: 6px; font-style: italic; }
+
+  /* COPY TEMPLATES */
+  .template-card {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 16px;
+    margin-bottom: 12px;
+  }
+  .template-label { font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.1em; color: var(--text-dim); margin-bottom: 8px; }
+  .template-text {
+    font-size: 0.85rem;
+    color: var(--text-mid);
+    line-height: 1.7;
+    white-space: pre-wrap;
+  }
+  .template-actions { display: flex; gap: 8px; margin-top: 12px; }
+
+  /* TABLE */
+  table { width: 100%; border-collapse: collapse; font-size: 0.84rem; }
+  th {
+    text-align: left;
+    padding: 10px 14px;
+    font-size: 0.7rem;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    color: var(--text-dim);
+    border-bottom: 1px solid var(--border);
+  }
+  td {
+    padding: 12px 14px;
+    border-bottom: 1px solid rgba(30,30,46,0.5);
+    color: var(--text-mid);
+  }
+  tr:hover td { background: var(--surface2); }
+  .badge {
+    display: inline-block;
+    padding: 3px 10px;
+    border-radius: 20px;
+    font-size: 0.7rem;
+    font-weight: 500;
+  }
+  .badge-green { background: rgba(82,196,154,0.15); color: var(--green); }
+  .badge-gold { background: rgba(201,168,76,0.15); color: var(--gold); }
+  .badge-blue { background: rgba(82,153,224,0.15); color: var(--blue); }
+  .badge-red { background: rgba(224,82,82,0.15); color: var(--red); }
+
+  /* CHART BAR */
+  .mini-bar { display: flex; flex-direction: column; gap: 10px; }
+  .bar-row { display: flex; align-items: center; gap: 10px; }
+  .bar-label { font-size: 0.78rem; color: var(--text-mid); width: 80px; text-align: right; }
+  .bar-track { flex: 1; height: 8px; background: var(--border); border-radius: 4px; overflow: hidden; }
+  .bar-fill { height: 100%; border-radius: 4px; background: linear-gradient(90deg, var(--gold), var(--gold2)); transition: width 1s ease; }
+  .bar-val { font-size: 0.75rem; color: var(--text-dim); width: 40px; }
+
+  /* COPY BUTTON FEEDBACK */
+  .copied { color: var(--green) !important; }
+
+  /* SCROLLBAR */
+  ::-webkit-scrollbar { width: 4px; height: 4px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 2px; }
+
+  /* MODAL */
+  .modal-overlay {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.7);
+    z-index: 200;
+    align-items: center;
+    justify-content: center;
+    backdrop-filter: blur(4px);
+  }
+  .modal-overlay.open { display: flex; }
+  .modal {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--r);
+    padding: 28px;
+    width: 90%;
+    max-width: 480px;
+    animation: fadeIn 0.2s ease;
+  }
+  .modal-title { font-family: 'Cinzel', serif; font-size: 1rem; color: var(--gold); margin-bottom: 20px; }
+  .modal-close { float: right; background: none; border: none; color: var(--text-dim); cursor: pointer; font-size: 1.2rem; }
+
+  /* TOAST */
+  .toast {
+    position: fixed;
+    bottom: 24px;
+    right: 24px;
+    background: var(--surface);
+    border: 1px solid var(--gold);
+    border-radius: 8px;
+    padding: 14px 20px;
+    font-size: 0.85rem;
+    color: var(--text);
+    z-index: 999;
+    transform: translateY(100px);
+    opacity: 0;
+    transition: all 0.3s ease;
+    max-width: 320px;
+  }
+  .toast.show { transform: translateY(0); opacity: 1; }
+
+  .divider { height: 1px; background: var(--border); margin: 24px 0; }
+  .text-gold { color: var(--gold); }
+  .text-green { color: var(--green); }
+  .text-red { color: var(--red); }
+  .mb-16 { margin-bottom: 16px; }
+  .flex-between { display: flex; justify-content: space-between; align-items: center; }
+
+  /* GOAL RING */
+  .goal-ring-wrapper { display: flex; align-items: center; gap: 20px; }
+  .goal-ring { position: relative; width: 80px; height: 80px; }
+  .goal-ring svg { transform: rotate(-90deg); }
+  .goal-ring-label {
+    position: absolute; inset: 0;
+    display: flex; align-items: center; justify-content: center;
+    font-family: 'Cinzel', serif;
+    font-size: 0.95rem;
+    font-weight: 600;
+    color: var(--gold);
+  }
+  .goal-details { flex: 1; }
+  .goal-main { font-family: 'Cinzel', serif; font-size: 1.2rem; color: var(--gold); }
+  .goal-target { font-size: 0.8rem; color: var(--text-dim); margin-top: 2px; }
+
+  /* EMPTY STATE */
+  .empty {
+    text-align: center;
+    padding: 40px;
+    color: var(--text-dim);
+    font-size: 0.85rem;
+  }
+  .empty-icon { font-size: 2rem; margin-bottom: 8px; }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">RC<span>77</span> — AGENCIA</div>
+  <div class="header-status">
+    <div class="status-dot"></div>
+    OPERATIVA
+  </div>
+  <div class="header-meta">
+    <span>META SEMANAL: <strong id="h-meta">$0 / $200</strong></span>
+    <span>LEADS: <strong id="h-leads">0</strong></span>
+    <span>VENTAS: <strong id="h-ventas">0</strong></span>
+  </div>
+</header>
+
+<nav>
+  <button class="active" onclick="showPanel('ceo')"><span class="agent-badge"><span class="agent-icon">👑</span> CEO Dashboard</span></button>
+  <button onclick="showPanel('cazador')"><span class="agent-badge"><span class="agent-icon">🔍</span> El Cazador</span></button>
+  <button onclick="showPanel('predicador')"><span class="agent-badge"><span class="agent-icon">📢</span> El Predicador</span></button>
+  <button onclick="showPanel('closer')"><span class="agent-badge"><span class="agent-icon">🤝</span> The Closer</span></button>
+  <button onclick="showPanel('steward')"><span class="agent-badge"><span class="agent-icon">💼</span> The Steward</span></button>
+</nav>
+
+<main>
+
+  <!-- CEO DASHBOARD -->
+  <div class="panel active" id="panel-ceo">
+    <div class="section-title">Panel General — CEO</div>
+    <div class="section-sub">Visión completa de la agencia. Todos los agentes, métricas y actividad en tiempo real.</div>
+
+    <div class="kpi-grid">
+      <div class="kpi">
+        <div class="kpi-label">Facturado esta semana</div>
+        <div class="kpi-value" id="kpi-facturado">$0</div>
+        <div class="kpi-sub">Meta: $200 USD</div>
+      </div>
+      <div class="kpi">
+        <div class="kpi-label">Leads Activos</div>
+        <div class="kpi-value blue" id="kpi-leads">0</div>
+        <div class="kpi-sub">En pipeline</div>
+      </div>
+      <div class="kpi">
+        <div class="kpi-label">Ventas Cerradas</div>
+        <div class="kpi-value green" id="kpi-ventas">0</div>
+        <div class="kpi-sub">Esta semana</div>
+      </div>
+      <div class="kpi">
+        <div class="kpi-label">Tasa de Cierre</div>
+        <div class="kpi-value" id="kpi-tasa">0%</div>
+        <div class="kpi-sub">Leads → Ventas</div>
+      </div>
+    </div>
+
+    <div class="two-col">
+      <div class="card">
+        <div class="card-title">📊 Meta Semanal</div>
+        <div class="goal-ring-wrapper">
+          <div class="goal-ring">
+            <svg width="80" height="80" viewBox="0 0 80 80">
+              <circle cx="40" cy="40" r="33" fill="none" stroke="#1e1e2e" stroke-width="7"/>
+              <circle id="goal-circle" cx="40" cy="40" r="33" fill="none" stroke="#c9a84c" stroke-width="7"
+                stroke-dasharray="207.3" stroke-dashoffset="207.3" stroke-linecap="round"
+                style="transition: stroke-dashoffset 1s ease"/>
+            </svg>
+            <div class="goal-ring-label" id="goal-pct">0%</div>
+          </div>
+          <div class="goal-details">
+            <div class="goal-main" id="goal-progress">$0 USD</div>
+            <div class="goal-target">de $200 USD semanales</div>
+            <div style="margin-top: 8px; font-size: 0.78rem; color: var(--text-dim)">
+              Faltan <strong class="text-gold" id="goal-resta">$200</strong> para la meta
+            </div>
+          </div>
+        </div>
+
+        <div class="divider"></div>
+        <div class="mini-bar">
+          <div class="bar-row">
+            <div class="bar-label">Argentina</div>
+            <div class="bar-track"><div class="bar-fill" id="bar-ar" style="width:0%"></div></div>
+            <div class="bar-val" id="val-ar">0</div>
+          </div>
+          <div class="bar-row">
+            <div class="bar-label">México</div>
+            <div class="bar-track"><div class="bar-fill" id="bar-mx" style="width:0%"></div></div>
+            <div class="bar-val" id="val-mx">0</div>
+          </div>
+          <div class="bar-row">
+            <div class="bar-label">Colombia</div>
+            <div class="bar-track"><div class="bar-fill" id="bar-co" style="width:0%"></div></div>
+            <div class="bar-val" id="val-co">0</div>
+          </div>
+          <div class="bar-row">
+            <div class="bar-label">Otros</div>
+            <div class="bar-track"><div class="bar-fill" id="bar-ot" style="width:0%"></div></div>
+            <div class="bar-val" id="val-ot">0</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">📋 Actividad Reciente</div>
+        <div class="log-list" id="log-list">
+          <div class="empty"><div class="empty-icon">📭</div>Sin actividad aún</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="divider"></div>
+    <div class="card" style="margin-top:0">
+      <div class="card-title">🔄 Pipeline de Ventas</div>
+      <div class="pipeline" id="pipeline-view">
+        <div class="pipeline-col">
+          <div class="pipeline-col-title">Prospecto <span class="pipeline-count" id="cnt-0">0</span></div>
+          <div id="col-0"></div>
+        </div>
+        <div class="pipeline-col">
+          <div class="pipeline-col-title">Contactado <span class="pipeline-count" id="cnt-1">0</span></div>
+          <div id="col-1"></div>
+        </div>
+        <div class="pipeline-col">
+          <div class="pipeline-col-title">Interesado <span class="pipeline-count" id="cnt-2">0</span></div>
+          <div id="col-2"></div>
+        </div>
+        <div class="pipeline-col">
+          <div class="pipeline-col-title">Pago Enviado <span class="pipeline-count" id="cnt-3">0</span></div>
+          <div id="col-3"></div>
+        </div>
+        <div class="pipeline-col">
+          <div class="pipeline-col-title">✅ Cerrado <span class="pipeline-count" id="cnt-4">0</span></div>
+          <div id="col-4"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- CAZADOR -->
+  <div class="panel" id="panel-cazador">
+    <input type="file" id="import-json" style="display:none" onchange="importarDesdeApify(event)">
+<button class="btn btn-outline btn-sm" onclick="document.getElementById('import-json').click()">📥 Importar de Apify</button>
+    <div class="agent-header">
+      <div class="agent-avatar" style="background:rgba(82,153,224,0.1);border:1px solid rgba(82,153,224,0.3)">🔍</div>
+      <div class="agent-info">
+        <div class="agent-name">Agente: El Cazador</div>
+        <div class="agent-role">Inteligencia de Mercado</div>
+        <div class="agent-mission">"Identifico pastores, ministerios e iglesias en LATAM para llenar el pipeline de prospectos."</div>
+      </div>
+      <button class="btn btn-gold" onclick="openModal('modal-lead')">+ Nuevo Lead</button>
+    </div>
+
+    <div class="card">
+      <div class="card-title">🎯 Criterios de Prospección</div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>Seguidores mínimos en IG</label>
+          <input type="number" value="1000" id="crit-seg">
+        </div>
+        <div class="form-group">
+          <label>País objetivo</label>
+          <select id="crit-pais">
+            <option value="">Todos LATAM</option>
+            <option>Argentina</option>
+            <option>México</option>
+            <option>Colombia</option>
+            <option>Chile</option>
+            <option>Perú</option>
+            <option>Venezuela</option>
+            <option>Brasil</option>
+          </select>
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>Tipo de cuenta</label>
+          <select id="crit-tipo">
+            <option>Pastor / Líder</option>
+            <option>Ministerio</option>
+            <option>Iglesia</option>
+            <option>Escuela bíblica</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Tiene contenido educativo propio</label>
+          <select id="crit-contenido">
+            <option value="no">No (prioritario)</option>
+            <option value="poco">Poco</option>
+            <option value="si">Sí (descartar)</option>
+          </select>
+        </div>
+      </div>
+      <div class="btn-row">
+        <button class="btn btn-outline btn-sm" onclick="showToast('📋 Criterios guardados como referencia de búsqueda')">Guardar Criterios</button>
+      </div>
+    </div>
+
+    <div class="divider"></div>
+
+    <div class="card">
+      <div class="flex-between mb-16">
+        <div class="card-title" style="margin:0">📇 Base de Datos de Prospectos</div>
+        <div style="display:flex;gap:8px">
+          <button class="btn btn-outline btn-sm" onclick="exportLeads()">⬇ Exportar CSV</button>
+          <button class="btn btn-gold btn-sm" onclick="openModal('modal-lead')">+ Agregar</button>
+        </div>
+      </div>
+      <div style="overflow-x:auto">
+        <table>
+          <thead>
+            <tr>
+              <th>Nombre / Cuenta</th>
+              <th>IG Handle</th>
+              <th>País</th>
+              <th>Seguidores</th>
+              <th>Tipo</th>
+              <th>Estado</th>
+              <th>Acciones</th>
+            </tr>
+          </thead>
+          <tbody id="leads-table">
+            <tr><td colspan="7" class="empty">Sin prospectos aún. Agrega el primero.</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- PREDICADOR -->
+  <div class="panel" id="panel-predicador">
+    <div class="agent-header">
+      <div class="agent-avatar" style="background:rgba(155,114,207,0.1);border:1px solid rgba(155,114,207,0.3)">📢</div>
+      <div class="agent-info">
+        <div class="agent-name">Agente: El Predicador</div>
+        <div class="agent-role">CM & Contenido</div>
+        <div class="agent-mission">"Creo contenido teológico-profesional que genera comentarios 'QUIERO' y activa el embudo de ventas."</div>
+      </div>
+    </div>
+
+    <div class="two-col">
+      <div class="card">
+        <div class="card-title">✍️ Generador de Copy</div>
+        <div class="form-row single">
+          <div class="form-group">
+            <label>Tema del post</label>
+            <input type="text" id="copy-tema" placeholder="Ej: Estudio sobre Proverbios 3:5-6">
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label>Formato</label>
+            <select id="copy-formato">
+              <option>Reel (pie de video)</option>
+              <option>Carrusel</option>
+              <option>Post estático</option>
+              <option>Historial / Story</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>Objetivo</label>
+            <select id="copy-obj">
+              <option>Activar comentario QUIERO</option>
+              <option>Generar seguidores</option>
+              <option>Educar / Autoridad</option>
+              <option>Venta directa</option>
+            </select>
+          </div>
+        </div>
+        <button class="btn btn-gold" style="width:100%" onclick="generarCopy()">⚡ Generar Copy</button>
+
+        <div id="copy-output" style="display:none;margin-top:16px">
+          <div class="template-card">
+            <div class="template-label">Copy generado</div>
+            <div class="template-text" id="copy-text"></div>
+            <div class="template-actions">
+              <button class="btn btn-outline btn-sm" onclick="copiarTexto('copy-text', this)">📋 Copiar</button>
+              <button class="btn btn-outline btn-sm" onclick="guardarCopy()">💾 Guardar</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">📅 Calendario de Contenido</div>
+        <div id="calendar-posts">
+          <div class="empty"><div class="empty-icon">🗓</div>Sin posts programados. Genera y guarda copies.</div>
+        </div>
+        <div class="divider"></div>
+        <div class="card-title">💬 Templates Rápidos</div>
+        <div class="template-card">
+          <div class="template-label">Respuesta a "QUIERO" en comentarios</div>
+          <div class="template-text" id="tmpl-1">¡Gloria a Dios, [NOMBRE]! 🙌
+Te envío la información completa al privado ahora mismo.
+Este paquete va a transformar tu ministerio. ¿Cuántas personas liderás actualmente?</div>
+          <div class="template-actions">
+            <button class="btn btn-outline btn-sm" onclick="copiarTexto('tmpl-1', this)">📋 Copiar</button>
+          </div>
+        </div>
+        <div class="template-card">
+          <div class="template-label">DM inicial al prospecto</div>
+          <div class="template-text" id="tmpl-2">Hola [NOMBRE], soy Cris de Recursos Cristianos 77 👋
+Vi tu ministerio y el trabajo que hacés por el Reino. Tenemos 12 estudios bíblicos listos para usar que pueden equipar completamente a tu comunidad.
+¿Te cuento en un mensaje cómo funciona?</div>
+          <div class="template-actions">
+            <button class="btn btn-outline btn-sm" onclick="copiarTexto('tmpl-2', this)">📋 Copiar</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="divider"></div>
+    <div class="card">
+      <div class="card-title">📌 Posts Guardados</div>
+      <div id="saved-posts">
+        <div class="empty"><div class="empty-icon">📝</div>Acá aparecerán los copies que guardes.</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- CLOSER -->
+  <div class="panel" id="panel-closer">
+    <div class="agent-header">
+      <div class="agent-avatar" style="background:rgba(201,168,76,0.1);border:1px solid rgba(201,168,76,0.3)">🤝</div>
+      <div class="agent-info">
+        <div class="agent-name">Agente: The Closer</div>
+        <div class="agent-role">Ventas & Cierre</div>
+        <div class="agent-mission">"Detecto la necesidad espiritual del lead y la conecto con el pack de 12 estudios. Cada DM es una oportunidad."</div>
+      </div>
+      <button class="btn btn-gold" onclick="openModal('modal-venta')">+ Registrar Venta</button>
+    </div>
+
+    <div class="two-col">
+      <div class="card">
+        <div class="card-title">🔗 Generador de Link de Pago</div>
+        <div class="form-row single">
+          <div class="form-group">
+            <label>País del cliente</label>
+            <select id="pago-pais" onchange="actualizarLinkPago()">
+              <option value="ar">🇦🇷 Argentina → Mercado Pago</option>
+              <option value="latam">🌎 Resto de LATAM → PayPal</option>
+              <option value="mundo">🌍 Mundo → PayPal</option>
+            </select>
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label>Link de Mercado Pago</label>
+            <input type="text" id="link-mp" placeholder="https://mpago.la/tu-link">
+          </div>
+          <div class="form-group">
+            <label>Link de PayPal</label>
+            <input type="text" id="link-pp" placeholder="https://paypal.me/tu-usuario">
+          </div>
+        </div>
+        <div class="form-group">
+          <label>Precio del pack</label>
+          <input type="text" id="precio-pack" placeholder="Ej: $15 USD / $5.000 ARS">
+        </div>
+        <div class="btn-row">
+          <button class="btn btn-gold" onclick="generarMensajePago()">⚡ Generar Mensaje de Cobro</button>
+        </div>
+        <div id="msg-pago-output" style="display:none;margin-top:16px">
+          <div class="template-card">
+            <div class="template-label">Mensaje para enviar al cliente</div>
+            <div class="template-text" id="msg-pago-text"></div>
+            <div class="template-actions">
+              <button class="btn btn-outline btn-sm" onclick="copiarTexto('msg-pago-text', this)">📋 Copiar</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">💬 Scripts de Cierre</div>
+        <div class="template-card">
+          <div class="template-label">🇦🇷 Para Argentina — Objeción "es caro"</div>
+          <div class="template-text" id="script-ar">Pastor, entiendo. Pero miralo así: son 12 estudios completos, con materiales, preguntas de reflexión y aplicación práctica. Si tu grupo de 10 personas lo usa, son 50 pesos por persona. Menos que un café. ¿Vale la pena equipar tu ministerio por eso?</div>
+          <div class="template-actions">
+            <button class="btn btn-outline btn-sm" onclick="copiarTexto('script-ar', this)">📋 Copiar</button>
+          </div>
+        </div>
+        <div class="template-card">
+          <div class="template-label">🌎 Para LATAM — Objeción "lo veo después"</div>
+          <div class="template-text" id="script-latam">Hermano, el acceso al pack es inmediato. En 5 minutos después del pago ya tenés los 12 estudios en tu correo, listos para usar este domingo. No hay que esperar nada. ¿Te anoto el email para enviártelo en cuanto confirmes?</div>
+          <div class="template-actions">
+            <button class="btn btn-outline btn-sm" onclick="copiarTexto('script-latam', this)">📋 Copiar</button>
+          </div>
+        </div>
+        <div class="template-card">
+          <div class="template-label">✅ Confirmación post-pago</div>
+          <div class="template-text" id="script-post">¡Recibí tu pago! 🙏 Que Dios multiplique tu generosidad. En unos minutos te llega el pack de 12 estudios al correo [EMAIL]. Cualquier consulta, acá estoy. ¡Que el Señor te use poderosamente en tu ministerio!</div>
+          <div class="template-actions">
+            <button class="btn btn-outline btn-sm" onclick="copiarTexto('script-post', this)">📋 Copiar</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- STEWARD -->
+  <div class="panel" id="panel-steward">
+    <div class="agent-header">
+      <div class="agent-avatar" style="background:rgba(82,196,154,0.1);border:1px solid rgba(82,196,154,0.3)">💼</div>
+      <div class="agent-info">
+        <div class="agent-name">Agente: The Steward</div>
+        <div class="agent-role">Logística & Finanzas</div>
+        <div class="agent-mission">"Registro cada venta, calculo las ganancias reales y mantengo las finanzas de la agencia en orden."</div>
+      </div>
+      <button class="btn btn-gold" onclick="openModal('modal-venta')">+ Nueva Venta</button>
+    </div>
+
+    <div class="kpi-grid">
+      <div class="kpi">
+        <div class="kpi-label">Ingresos Esta Semana</div>
+        <div class="kpi-value green" id="st-semana">$0</div>
+        <div class="kpi-sub">USD neto</div>
+      </div>
+      <div class="kpi">
+        <div class="kpi-label">Ingresos Este Mes</div>
+        <div class="kpi-value" id="st-mes">$0</div>
+        <div class="kpi-sub">USD acumulado</div>
+      </div>
+      <div class="kpi">
+        <div class="kpi-label">Ventas Totales</div>
+        <div class="kpi-value blue" id="st-total-v">0</div>
+        <div class="kpi-sub">Transacciones</div>
+      </div>
+      <div class="kpi">
+        <div class="kpi-label">Ticket Promedio</div>
+        <div class="kpi-value" id="st-ticket">$0</div>
+        <div class="kpi-sub">Por venta</div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="flex-between mb-16">
+        <div class="card-title" style="margin:0">💰 Registro de Ventas</div>
+        <div style="display:flex;gap:8px">
+          <button class="btn btn-outline btn-sm" onclick="exportVentas()">⬇ Exportar CSV</button>
+          <button class="btn btn-gold btn-sm" onclick="openModal('modal-venta')">+ Nueva Venta</button>
+        </div>
+      </div>
+      <div style="overflow-x:auto">
+        <table>
+          <thead>
+            <tr>
+              <th>Fecha</th>
+              <th>Cliente</th>
+              <th>Email</th>
+              <th>País</th>
+              <th>Monto</th>
+              <th>Método de Pago</th>
+              <th>Estado</th>
+              <th>Acciones</th>
+            </tr>
+          </thead>
+          <tbody id="ventas-table">
+            <tr><td colspan="8" class="empty">Sin ventas aún. ¡Cerrá el primer trato!</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+</main>
+
+<!-- MODAL LEAD -->
+<div class="modal-overlay" id="modal-lead">
+  <div class="modal">
+    <div class="modal-title">🔍 Nuevo Prospecto <button class="modal-close" onclick="closeModal('modal-lead')">✕</button></div>
+    <div class="form-row">
+      <div class="form-group">
+        <label>Nombre / Ministerio</label>
+        <input type="text" id="l-nombre" placeholder="Ej: Pastor Juan García">
+      </div>
+      <div class="form-group">
+        <label>Instagram</label>
+        <input type="text" id="l-ig" placeholder="@cuenta">
+      </div>
+    </div>
+    <div class="form-row">
+      <div class="form-group">
+        <label>País</label>
+        <select id="l-pais">
+          <option>Argentina</option>
+          <option>México</option>
+          <option>Colombia</option>
+          <option>Chile</option>
+          <option>Perú</option>
+          <option>Venezuela</option>
+          <option>Brasil</option>
+          <option>Otro</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label>Seguidores</label>
+        <input type="number" id="l-seg" placeholder="Ej: 5000">
+      </div>
+    </div>
+    <div class="form-row">
+      <div class="form-group">
+        <label>Tipo</label>
+        <select id="l-tipo">
+          <option>Pastor / Líder</option>
+          <option>Ministerio</option>
+          <option>Iglesia</option>
+          <option>Escuela bíblica</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label>Email (si tenés)</label>
+        <input type="email" id="l-email" placeholder="contacto@iglesia.com">
+      </div>
+    </div>
+    <div class="form-row single">
+      <div class="form-group">
+        <label>Notas</label>
+        <textarea id="l-notas" placeholder="Observaciones sobre el prospecto..."></textarea>
+      </div>
+    </div>
+    <div class="btn-row">
+  <button class="btn btn-gold" onclick="guardarLead()">Guardar Prospecto</button>
+  
+  <input type="file" id="import-json" style="display:none" onchange="importarDesdeApify(event)">
+  <button class="btn btn-outline" onclick="document.getElementById('import-json').click()">📥 Importar de Apify</button>
+  
+  <button class="btn btn-outline" onclick="closeModal('modal-lead')">Cancelar</button>
+</div>
+
+<!-- MODAL VENTA -->
+<div class="modal-overlay" id="modal-venta">
+  <div class="modal">
+    <div class="modal-title">💰 Registrar Venta <button class="modal-close" onclick="closeModal('modal-venta')">✕</button></div>
+    <div class="form-row">
+      <div class="form-group">
+        <label>Nombre del Cliente</label>
+        <input type="text" id="v-nombre" placeholder="Nombre completo">
+      </div>
+      <div class="form-group">
+        <label>Email del Cliente</label>
+        <input type="email" id="v-email" placeholder="correo@ejemplo.com">
+      </div>
+    </div>
+    <div class="form-row">
+      <div class="form-group">
+        <label>País</label>
+        <select id="v-pais">
+          <option>Argentina</option>
+          <option>México</option>
+          <option>Colombia</option>
+          <option>Chile</option>
+          <option>Perú</option>
+          <option>Venezuela</option>
+          <option>Brasil</option>
+          <option>Otro</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label>Monto (USD)</label>
+        <input type="number" id="v-monto" placeholder="Ej: 15">
+      </div>
+    </div>
+    <div class="form-row">
+      <div class="form-group">
+        <label>Método de Pago</label>
+        <select id="v-metodo">
+          <option>Mercado Pago</option>
+          <option>PayPal</option>
+          <option>Transferencia</option>
+          <option>Otro</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label>Estado del Pago</label>
+        <select id="v-estado">
+          <option>Confirmado</option>
+          <option>Pendiente</option>
+          <option>Pack Enviado</option>
+        </select>
+      </div>
+    </div>
+    <div class="form-row single">
+      <div class="form-group">
+        <label>Notas</label>
+        <textarea id="v-notas" placeholder="Notas adicionales sobre la venta..."></textarea>
+      </div>
+    </div>
+    <div class="btn-row">
+      <button class="btn btn-gold" onclick="guardarVenta()">✅ Registrar Venta</button>
+      <button class="btn btn-outline" onclick="closeModal('modal-venta')">Cancelar</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+// ============ STATE ============
+let state = {
+  leads: [],
+  ventas: [],
+  posts: [],
+  log: []
+};
+
+// LOAD
+function loadState() {
+  try {
+    const s = localStorage.getItem('rc77_state');
+    if (s) state = JSON.parse(s);
+  } catch(e) {}
+}
+
+function saveState() {
+  localStorage.setItem('rc77_state', JSON.stringify(state));
+}
+
+// ============ NAVIGATION ============
+function showPanel(id) {
+  document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('nav button').forEach(b => b.classList.remove('active'));
+  document.getElementById('panel-' + id).classList.add('active');
+  const btns = document.querySelectorAll('nav button');
+  const map = {ceo:0, cazador:1, predicador:2, closer:3, steward:4};
+  btns[map[id]].classList.add('active');
+}
+
+// ============ MODAL ============
+function openModal(id) {
+  document.getElementById(id).classList.add('open');
+}
+function closeModal(id) {
+  document.getElementById(id).classList.remove('open');
+}
+document.querySelectorAll('.modal-overlay').forEach(el => {
+  el.addEventListener('click', e => { if(e.target === el) el.classList.remove('open'); });
+});
+
+// ============ TOAST ============
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 3000);
+}
+
+// ============ COPY TEXT ============
+function copiarTexto(id, btn) {
+  const text = document.getElementById(id).innerText;
+  navigator.clipboard.writeText(text).then(() => {
+    const orig = btn.textContent;
+    btn.textContent = '✅ Copiado';
+    btn.classList.add('copied');
+    setTimeout(() => { btn.textContent = orig; btn.classList.remove('copied'); }, 1500);
+  });
+}
+
+// ============ LEADS ============
+function guardarLead() {
+  const nombre = document.getElementById('l-nombre').value.trim();
+  if (!nombre) { showToast('⚠️ Ingresá el nombre del prospecto'); return; }
+  const lead = {
+    id: Date.now(),
+    nombre,
+    ig: document.getElementById('l-ig').value.trim(),
+    pais: document.getElementById('l-pais').value,
+    seg: document.getElementById('l-seg').value || '?',
+    tipo: document.getElementById('l-tipo').value,
+    email: document.getElementById('l-email').value.trim(),
+    notas: document.getElementById('l-notas').value.trim(),
+    estado: 0, // 0=Prospecto 1=Contactado 2=Interesado 3=Pago 4=Cerrado
+    fecha: new Date().toLocaleDateString('es-AR')
+  };
+  state.leads.push(lead);
+  addLog('CAZADOR', `Nuevo prospecto agregado: ${nombre} (${lead.pais})`);
+  saveState();
+  closeModal('modal-lead');
+  clearLeadForm();
+  renderAll();
+  showToast('🔍 Prospecto agregado al pipeline');
+}
+
+function clearLeadForm() {
+  ['l-nombre','l-ig','l-seg','l-email','l-notas'].forEach(id => document.getElementById(id).value = '');
+}
+
+function moverLead(id, dir) {
+  const lead = state.leads.find(l => l.id === id);
+  if (!lead) return;
+  lead.estado = Math.max(0, Math.min(4, lead.estado + dir));
+  const estados = ['Prospecto','Contactado','Interesado','Pago Enviado','Cerrado'];
+  addLog('CLOSER', `Lead "${lead.nombre}" movido a: ${estados[lead.estado]}`);
+  saveState();
+  renderAll();
+}
+
+function eliminarLead(id) {
+  state.leads = state.leads.filter(l => l.id !== id);
+  saveState();
+  renderAll();
+  showToast('🗑 Prospecto eliminado');
+}
+
+const paisFlags = {Argentina:'🇦🇷',México:'🇲🇽',Colombia:'🇨🇴',Chile:'🇨🇱',Perú:'🇵🇪',Venezuela:'🇻🇪',Brasil:'🇧🇷',Otro:'🌎'};
+const estadoLabels = ['Prospecto','Contactado','Interesado','Pago Enviado','Cerrado'];
+const estadoBadge = ['badge-blue','badge-blue','badge-gold','badge-gold','badge-green'];
+
+function renderLeads() {
+  const tbody = document.getElementById('leads-table');
+  if (!state.leads.length) {
+    tbody.innerHTML = '<tr><td colspan="7" class="empty">Sin prospectos aún. Agrega el primero.</td></tr>';
+    return;
+  }
+  tbody.innerHTML = state.leads.map(l => `
+    <tr>
+      <td style="color:var(--text);font-weight:500">${l.nombre}</td>
+      <td style="color:var(--blue)">${l.ig || '—'}</td>
+      <td>${paisFlags[l.pais]||'🌎'} ${l.pais}</td>
+      <td>${Number(l.seg).toLocaleString()}</td>
+      <td>${l.tipo}</td>
+      <td><span class="badge ${estadoBadge[l.estado]}">${estadoLabels[l.estado]}</span></td>
+      <td>
+        <div style="display:flex;gap:4px">
+          ${l.estado > 0 ? `<button class="btn btn-outline btn-sm" onclick="moverLead(${l.id},-1)">◀</button>` : ''}
+          ${l.estado < 4 ? `<button class="btn btn-gold btn-sm" onclick="moverLead(${l.id},1)">▶</button>` : ''}
+          <button class="btn btn-danger btn-sm" onclick="eliminarLead(${l.id})">✕</button>
+        </div>
+      </td>
+    </tr>
+  `).join('');
+}
+
+function renderPipeline() {
+  for (let i = 0; i < 5; i++) {
+    const col = document.getElementById('col-' + i);
+    const cnt = document.getElementById('cnt-' + i);
+    const leads = state.leads.filter(l => l.estado === i);
+    cnt.textContent = leads.length;
+    if (!leads.length) {
+      col.innerHTML = '<div style="color:var(--text-dim);font-size:0.75rem;text-align:center;padding:16px 0">Vacío</div>';
+    } else {
+      col.innerHTML = leads.map(l => `
+        <div class="lead-card">
+          <div class="lead-name">${l.nombre}</div>
+          <div class="lead-ig">${l.ig || ''}</div>
+          <div class="lead-country">${paisFlags[l.pais]||'🌎'} ${l.pais} · ${Number(l.seg).toLocaleString()} segs</div>
+        </div>
+      `).join('');
+    }
+  }
+}
+
+// ============ VENTAS ============
+function guardarVenta() {
+  const nombre = document.getElementById('v-nombre').value.trim();
+  const monto = parseFloat(document.getElementById('v-monto').value) || 0;
+  if (!nombre || !monto) { showToast('⚠️ Completá nombre y monto'); return; }
+  const venta = {
+    id: Date.now(),
+    nombre,
+    email: document.getElementById('v-email').value.trim(),
+    pais: document.getElementById('v-pais').value,
+    monto,
+    metodo: document.getElementById('v-metodo').value,
+    estado: document.getElementById('v-estado').value,
+    notas: document.getElementById('v-notas').value.trim(),
+    fecha: new Date().toLocaleDateString('es-AR'),
+    ts: Date.now()
+  };
+  state.ventas.push(venta);
+  addLog('STEWARD', `💰 Venta registrada: ${nombre} — $${monto} USD (${venta.metodo})`);
+  saveState();
+  closeModal('modal-venta');
+  clearVentaForm();
+  renderAll();
+  showToast(`💰 Venta de $${monto} USD registrada!`);
+}
+
+function clearVentaForm() {
+  ['v-nombre','v-email','v-monto','v-notas'].forEach(id => document.getElementById(id).value = '');
+}
+
+function eliminarVenta(id) {
+  state.ventas = state.ventas.filter(v => v.id !== id);
+  saveState();
+  renderAll();
+  showToast('🗑 Venta eliminada');
+}
+
+function renderVentas() {
+  const tbody = document.getElementById('ventas-table');
+  if (!state.ventas.length) {
+    tbody.innerHTML = '<tr><td colspan="8" class="empty">Sin ventas aún. ¡Cerrá el primer trato!</td></tr>';
+    return;
+  }
+  tbody.innerHTML = [...state.ventas].reverse().map(v => `
+    <tr>
+      <td style="color:var(--text-dim)">${v.fecha}</td>
+      <td style="color:var(--text);font-weight:500">${v.nombre}</td>
+      <td style="color:var(--blue)">${v.email || '—'}</td>
+      <td>${paisFlags[v.pais]||'🌎'} ${v.pais}</td>
+      <td style="color:var(--green);font-weight:500">$${v.monto} USD</td>
+      <td>${v.metodo}</td>
+      <td><span class="badge ${v.estado==='Confirmado'?'badge-gold':v.estado==='Pack Enviado'?'badge-green':'badge-blue'}">${v.estado}</span></td>
+      <td><button class="btn btn-danger btn-sm" onclick="eliminarVenta(${v.id})">✕</button></td>
+    </tr>
+  `).join('');
+}
+
+// ============ MÉTRICAS ============
+function calcMetrics() {
+  const now = Date.now();
+  const semana = now - 7 * 24 * 60 * 60 * 1000;
+  const mes = now - 30 * 24 * 60 * 60 * 1000;
+  const ventasSem = state.ventas.filter(v => v.ts >= semana);
+  const ventasMes = state.ventas.filter(v => v.ts >= mes);
+  const totalSem = ventasSem.reduce((a, v) => a + v.monto, 0);
+  const totalMes = ventasMes.reduce((a, v) => a + v.monto, 0);
+  const nVentas = state.ventas.length;
+  const ticket = nVentas ? (state.ventas.reduce((a,v)=>a+v.monto,0)/nVentas).toFixed(0) : 0;
+
+  // Paises
+  const byPais = {};
+  state.ventas.forEach(v => { byPais[v.pais] = (byPais[v.pais]||0) + 1; });
+
+  return { totalSem, totalMes, nVentas, ticket, ventasSem, byPais };
+}
+
+function renderMetrics() {
+  const m = calcMetrics();
+  const pct = Math.min(100, Math.round((m.totalSem / 200) * 100));
+  const circleLen = 207.3;
+  const offset = circleLen - (circleLen * pct / 100);
+
+  // Header
+  document.getElementById('h-meta').textContent = `$${m.totalSem} / $200`;
+  document.getElementById('h-leads').textContent = state.leads.length;
+  document.getElementById('h-ventas').textContent = state.ventas.length;
+
+  // KPIs CEO
+  document.getElementById('kpi-facturado').textContent = `$${m.totalSem}`;
+  document.getElementById('kpi-leads').textContent = state.leads.length;
+  document.getElementById('kpi-ventas').textContent = m.ventasSem.length;
+  const tasa = state.leads.length ? Math.round((state.ventas.length / state.leads.length) * 100) : 0;
+  document.getElementById('kpi-tasa').textContent = tasa + '%';
+
+  // Goal ring
+  document.getElementById('goal-circle').style.strokeDashoffset = offset;
+  document.getElementById('goal-pct').textContent = pct + '%';
+  document.getElementById('goal-progress').textContent = `$${m.totalSem} USD`;
+  document.getElementById('goal-resta').textContent = `$${Math.max(0, 200 - m.totalSem)}`;
+
+  // Bars
+  const maxPais = Math.max(1, ...['Argentina','México','Colombia'].map(p => m.byPais[p]||0));
+  const otros = Object.entries(m.byPais).filter(([p]) => !['Argentina','México','Colombia'].includes(p)).reduce((a,[,v])=>a+v,0);
+  const maxAll = Math.max(maxPais, otros, 1);
+  ['ar','mx','co'].forEach((k, i) => {
+    const paises = ['Argentina','México','Colombia'];
+    const val = m.byPais[paises[i]] || 0;
+    document.getElementById('bar-' + k).style.width = (val/maxAll*100) + '%';
+    document.getElementById('val-' + k).textContent = val;
+  });
+  document.getElementById('bar-ot').style.width = (otros/maxAll*100) + '%';
+  document.getElementById('val-ot').textContent = otros;
+
+  // Steward
+  document.getElementById('st-semana').textContent = `$${m.totalSem}`;
+  document.getElementById('st-mes').textContent = `$${m.totalMes}`;
+  document.getElementById('st-total-v').textContent = m.nVentas;
+  document.getElementById('st-ticket').textContent = `$${m.ticket}`;
+}
+
+// ============ LOG ============
+function addLog(agent, msg) {
+  state.log.unshift({
+    agent,
+    msg,
+    time: new Date().toLocaleTimeString('es-AR', {hour:'2-digit',minute:'2-digit'})
+  });
+  if (state.log.length > 50) state.log.pop();
+}
+
+const agentClass = {CAZADOR:'cazador',PREDICADOR:'predicador',CLOSER:'closer',STEWARD:'steward',ORACLE:'oracle'};
+
+function renderLog() {
+  const el = document.getElementById('log-list');
+  if (!state.log.length) {
+    el.innerHTML = '<div class="empty"><div class="empty-icon">📭</div>Sin actividad aún</div>';
+    return;
+  }
+  el.innerHTML = state.log.slice(0, 15).map(l => `
+    <div class="log-item">
+      <span class="log-agent ${agentClass[l.agent]}">${l.agent}</span>
+      <span class="log-msg">${l.msg}</span>
+      <span class="log-time">${l.time}</span>
+    </div>
+  `).join('');
+}
+
+// ============ COPY GENERATOR ============
+const copyTemplates = {
+  'Reel (pie de video)': (tema) => `📖 ${tema}
+
+Muchos líderes se preguntan cómo llevar este pasaje a su comunidad de forma práctica...
+
+La respuesta está en un estudio que combina la profundidad bíblica con aplicación real.
+
+👇 ¿Querés el material completo?
+Comentá "QUIERO" y te lo envío al privado.
+
+#RecursosCristianos #EstudioBiblico #Liderazgo #Pastores #Ministerio #BibliaPractica`,
+
+  'Carrusel': (tema) => `🔷 SLIDE 1: ${tema} — Lo que tu congregación necesita saber
+
+🔷 SLIDE 2: El contexto bíblico que cambia todo
+
+🔷 SLIDE 3: 3 preguntas de reflexión para tu grupo
+
+🔷 SLIDE 4: Aplicación práctica para esta semana
+
+🔷 SLIDE FINAL:
+¿Querés el estudio completo con 11 temas más?
+Comentá "QUIERO" 👇 y te lo mando ahora mismo.`,
+
+  'Post estático': (tema) => `✝️ ${tema}
+
+Este pasaje tiene más de lo que parece a simple vista.
+
+Como líder, tenés la responsabilidad de llevar lo profundo de la Palabra de forma clara a tu comunidad.
+
+Por eso creamos un pack de 12 estudios listos para usar: con desarrollo teológico, neurociencia aplicada y preguntas de cierre que generan conversaciones reales.
+
+¿Te interesa? Comentá "QUIERO" 👇
+
+#EstudioBiblico #RecursosCristianos #Pastores #Iglesia #Latam`,
+
+  'Historial / Story': (tema) => `👆 [STORY TEXTO]
+"${tema}"
+
+¿Necesitás material para enseñar esto el domingo?
+
+Tengo 12 estudios completos listos.
+
+👉 RESPONDE esta story con "INFO"`
+};
+
+function generarCopy() {
+  const tema = document.getElementById('copy-tema').value.trim();
+  if (!tema) { showToast('⚠️ Ingresá el tema del post'); return; }
+  const formato = document.getElementById('copy-formato').value;
+  const fn = copyTemplates[formato] || copyTemplates['Post estático'];
+  const text = fn(tema);
+  document.getElementById('copy-text').textContent = text;
+  document.getElementById('copy-output').style.display = 'block';
+  addLog('PREDICADOR', `Copy generado: "${tema}" (${formato})`);
+  saveState();
+  renderLog();
+}
+
+function guardarCopy() {
+  const text = document.getElementById('copy-text').textContent;
+  const tema = document.getElementById('copy-tema').value.trim() || 'Post sin título';
+  state.posts.push({ id: Date.now(), tema, text, fecha: new Date().toLocaleDateString('es-AR') });
+  saveState();
+  renderPosts();
+  showToast('💾 Copy guardado en el calendario');
+}
+
+function renderPosts() {
+  const el = document.getElementById('saved-posts');
+  if (!state.posts.length) {
+    el.innerHTML = '<div class="empty"><div class="empty-icon">📝</div>Acá aparecerán los copies que guardes.</div>';
+    return;
+  }
+  el.innerHTML = [...state.posts].reverse().map(p => `
+    <div class="template-card">
+      <div class="flex-between">
+        <div class="template-label">${p.tema}</div>
+        <span style="font-size:0.72rem;color:var(--text-dim)">${p.fecha}</span>
+      </div>
+      <div class="template-text" id="post-${p.id}">${p.text}</div>
+      <div class="template-actions">
+        <button class="btn btn-outline btn-sm" onclick="copiarTexto('post-${p.id}', this)">📋 Copiar</button>
+        <button class="btn btn-danger btn-sm" onclick="eliminarPost(${p.id})">✕ Eliminar</button>
+      </div>
+    </div>
+  `).join('');
+}
+
+function eliminarPost(id) {
+  state.posts = state.posts.filter(p => p.id !== id);
+  saveState();
+  renderPosts();
+}
+
+// ============ PAYMENT MESSAGES ============
+function generarMensajePago() {
+  const pais = document.getElementById('pago-pais').value;
+  const linkMp = document.getElementById('link-mp').value.trim();
+  const linkPp = document.getElementById('link-pp').value.trim();
+  const precio = document.getElementById('precio-pack').value.trim() || '15 USD';
+
+  let msg;
+  if (pais === 'ar') {
+    const link = linkMp || '[TU LINK DE MERCADO PAGO]';
+    msg = `¡Perfecto! 🙌\n\nEl pack de 12 Estudios Bíblicos completos tiene un valor de ${precio}.\n\nPodés pagarlo acá por Mercado Pago:\n👉 ${link}\n\nEn cuanto se acredite el pago, te envío los 12 estudios directamente a tu correo. ¿A qué email te los mando?`;
+  } else {
+    const link = linkPp || '[TU LINK DE PAYPAL]';
+    msg = `¡Excelente! 🙌\n\nEl pack de 12 Estudios Bíblicos tiene un valor de ${precio}.\n\nPodés pagar de forma segura por PayPal:\n👉 ${link}\n\nUna vez confirmado el pago, te envío los 12 estudios a tu correo. ¿Cuál es tu email?`;
+  }
+  document.getElementById('msg-pago-text').textContent = msg;
+  document.getElementById('msg-pago-output').style.display = 'block';
+  addLog('CLOSER', `Mensaje de pago generado para ${pais === 'ar' ? 'Argentina (MP)' : 'Internacional (PayPal)'}`);
+  saveState();
+  renderLog();
+}
+
+// ============ EXPORT CSV ============
+function exportLeads() {
+  if (!state.leads.length) { showToast('⚠️ No hay leads para exportar'); return; }
+  const header = 'Nombre,Instagram,País,Seguidores,Tipo,Estado,Email,Notas,Fecha';
+  const rows = state.leads.map(l => `"${l.nombre}","${l.ig}","${l.pais}",${l.seg},"${l.tipo}","${estadoLabels[l.estado]}","${l.email}","${l.notas}","${l.fecha}"`);
+  downloadCSV('leads_rc77.csv', [header, ...rows].join('\n'));
+}
+
+function exportVentas() {
+  if (!state.ventas.length) { showToast('⚠️ No hay ventas para exportar'); return; }
+  const header = 'Fecha,Nombre,Email,País,Monto USD,Método,Estado,Notas';
+  const rows = state.ventas.map(v => `"${v.fecha}","${v.nombre}","${v.email}","${v.pais}",${v.monto},"${v.metodo}","${v.estado}","${v.notas}"`);
+  downloadCSV('ventas_rc77.csv', [header, ...rows].join('\n'));
+}
+
+function downloadCSV(filename, content) {
+  const blob = new Blob(['\ufeff' + content], {type:'text/csv;charset=utf-8;'});
+  const link = document.createElement('a');
+  link.href = URL.createObjectURL(blob);
+  link.download = filename;
+  link.click();
+  showToast('⬇ CSV descargado');
+}
+
+// ============ RENDER ALL ============
+function renderAll() {
+  renderLeads();
+  renderPipeline();
+  renderVentas();
+  renderMetrics();
+  renderLog();
+  renderPosts();
+}
+
+// ============ IMPORTADOR DE APIFY ============
+function importarDesdeApify(event) {
+  const file = event.target.files[0];
+  if (!file) return;
+
+  const reader = new FileReader();
+  reader.onload = function(e) {
+    try {
+      const rawData = JSON.parse(e.target.result);
+      let importados = 0;
+
+      rawData.forEach(item => {
+        // Solo importamos si tiene nombre
+        if (item.title || item.categoryName) {
+          const nuevoLead = {
+            id: Date.now() + Math.random(),
+            nombre: item.title || 'Iglesia s/n',
+            ig: item.instagram || '', // Apify suele traerlo si está en la web
+            pais: 'México', // Como configuraste México, lo forzamos
+            seg: item.reviewsCount || 0, // Usamos reviews como métrica de tamaño
+            tipo: item.categoryName || 'Iglesia',
+            email: item.email || '',
+            notas: `Dirección: ${item.address || 'n/a'}. Web: ${item.website || 'n/a'}`,
+            estado: 0,
+            fecha: new Date().toLocaleDateString('es-AR')
+          };
+          state.leads.push(nuevoLead);
+          importados++;
+        }
+      });
+
+      addLog('CAZADOR', `🇲🇽 Importación masiva: ${importados} nuevos prospectos de México.`);
+      saveState();
+      renderAll();
+      showToast(`✅ ¡Éxito! ${importados} iglesias cargadas.`);
+    } catch (err) {
+      showToast('❌ El archivo no es un JSON válido de Apify');
+      console.error(err);
+    }
+  };
+  reader.readAsText(file);
+}
+
+// ============ INIT ============
+loadState();
+renderAll();
+
+// Startup log
+if (state.log.length === 0) {
+  addLog('ORACLE', '✅ Agencia RC77 operativa. Todos los agentes en posición.');
+  addLog('CAZADOR', 'Listo para identificar prospectos en LATAM.');
+  addLog('PREDICADOR', 'Templates de contenido cargados y listos.');
+  addLog('CLOSER', 'Scripts de cierre activos.');
+  addLog('STEWARD', 'Panel financiero inicializado. Meta: $200 USD semanales.');
+  saveState();
+  renderLog();
+}
+</script>
+</body>
+</html>
